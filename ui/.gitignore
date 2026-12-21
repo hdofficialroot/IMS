@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+
+# env — VITE_* values are public, but the file still stays out of git
+.env
+.env.*
+!.env.example
+
+*.tsbuildinfo
+.DS_Store
+*.log

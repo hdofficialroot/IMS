@@ -1,0 +1,71 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // ⚠️ RENAME ME. This is the Worker's name and it becomes part of its default hostname
+  // (https://app-api.<your-subdomain>.workers.dev). Change it before the first deploy;
+  // changing it afterwards creates a *second* Worker rather than renaming the first.
+  "name": "app-api",
+
+  "main": "src/app.ts",
+  "compatibility_date": "2026-08-11",
+
+  // `nodejs_compat` is required by pino (the logger) and is what lets Wrangler surface
+  // `vars` / `.dev.vars` / secrets on `process.env`, which `src/config/env.ts` reads.
+  "compatibility_flags": ["nodejs_compat"],
+
+  "workers_dev": true,
+
+  // Logs and traces in the Cloudflare dashboard. Free, and the only way to debug a
+  // deployed Worker after the fact.
+  "observability": {
+    "enabled": true
+  },
+
+  // PRODUCTION configuration. These values are what the deployed Worker runs with.
+  //
+  // Local development does NOT use this block — `.dev.vars` shadows it entirely
+  // (gitignored, see .dev.vars.example). So a wrong value here is invisible until deploy.
+  //
+  // Secrets never go here. BETTER_AUTH_SECRET is set with:
+  //   npx wrangler secret put BETTER_AUTH_SECRET
+  "vars": {
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+
+    // ⚠️ Both placeholders below MUST be replaced before the first deploy.
+    // They are deliberately not valid URLs so a premature deploy fails loudly at startup
+    // rather than silently rejecting every browser request.
+
+    // Origin(s) of the UI that calls this API. Comma-separated, no trailing slashes —
+    // a browser's `Origin` header never has one and these are compared as exact strings.
+    // Also becomes Better Auth's `trustedOrigins` (CSRF).
+    //
+    // EVERY origin the UI is served from has to be listed, including a custom domain added
+    // later in the dashboard. A missing entry means no `Access-Control-Allow-Origin`, the
+    // browser blocks the response before any JavaScript sees it, and `fetch` rejects the
+    // same way it does for an unreachable host — so the app reports "can't reach the
+    // server" for what is actually a working server refusing an unknown origin.
+    "CORS_ORIGIN": "__SET_ME__https://app-ui.example.workers.dev,http://localhost:5173",
+
+    // Public origin of THIS Worker, e.g. https://app-api.<subdomain>.workers.dev
+    "BETTER_AUTH_URL": "__SET_ME__https://app-api.example.workers.dev",
+
+    // Accounts created with a username still need an email column, so one is derived as
+    // <username>@<this domain>. No mail is ever sent to it — there is no SMTP, no
+    // verification and no reset-by-email flow in this template.
+    "AUTH_EMAIL_DOMAIN": "app.local"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // ⚠️ Must match the name you pass to `wrangler d1 create` and the name in the
+      // `db:*` scripts in package.json.
+      "database_name": "app-db",
+      "migrations_dir": "./src/db/migrations",
+      // ⚠️ Replace with the id printed by `npx wrangler d1 create app-db`.
+      // Local development ignores this entirely — miniflare makes its own database.
+      "database_id": "__SET_ME__00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

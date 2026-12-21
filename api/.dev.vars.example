@@ -1,0 +1,46 @@
+# Copy to `.dev.vars` for local development. `.dev.vars` is gitignored — it is the only
+# place a real secret belongs on your machine.
+#
+#   cp .dev.vars.example .dev.vars
+#
+# In production these become `vars` in wrangler.jsonc (non-secret) or
+# `wrangler secret put <NAME>` (secret). See DEPLOYMENT.md.
+
+# ==============================================================================
+# Application
+# ==============================================================================
+# "development" turns on pretty logging.
+NODE_ENV="development"
+
+# fatal | error | warn | info | debug | trace | silent
+LOG_LEVEL="debug"
+
+# Comma-separated browser origins allowed to call this API, with NO trailing slashes.
+# 5173 is the Vite dev server; 8787 is this Worker, which the Scalar docs page calls
+# from when you hit "Send" on an endpoint.
+CORS_ORIGIN="http://localhost:5173,http://localhost:8787"
+
+# ==============================================================================
+# Authentication (Better Auth)
+# ==============================================================================
+# Signing/encryption secret, 32+ characters. Generate your own:
+#   openssl rand -base64 32
+# In production this is a SECRET — `npx wrangler secret put BETTER_AUTH_SECRET`.
+# It must never appear in wrangler.jsonc.
+BETTER_AUTH_SECRET="__CHANGE_ME__generate_with_openssl_rand_base64_32"
+
+# Base URL this API is served from. Its origin is trusted automatically.
+BETTER_AUTH_URL="http://localhost:8787"
+
+# Accounts can sign in with a username; Better Auth still requires an email column, so one
+# is derived as `<username>@<AUTH_EMAIL_DOMAIN>` when an account is created that way. No
+# mail is ever sent to it — this template configures no SMTP, no verification and no
+# reset-by-email flow.
+AUTH_EMAIL_DOMAIN="app.local"
+
+# ==============================================================================
+# Cloudflare — only needed for `npm run db:studio` against the REMOTE database
+# ==============================================================================
+# CLOUDFLARE_ACCOUNT_ID="..."
+# CLOUDFLARE_D1_DATABASE_ID="..."
+# CLOUDFLARE_D1_TOKEN="..."

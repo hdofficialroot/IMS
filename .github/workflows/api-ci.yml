@@ -1,0 +1,71 @@
+name: api — checks
+
+# MANUAL ONLY. Nothing here runs on push or on a pull request — run it from the Actions tab
+# (or `gh workflow run "api — checks"`) when you want it.
+on:
+  workflow_dispatch:
+
+# Stops two manual runs of the same ref from stacking up.
+concurrency:
+  group: api-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    working-directory: api
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      # `setup-node`'s cache only restores the npm *download* cache — `npm ci` still deletes
+      # and rebuilds node_modules every run, which is the single slowest step here. Caching
+      # the installed tree keyed on the lockfile skips it outright on the common path.
+      # The Node version is in the key because native builds are not portable across it.
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@v4
+        with:
+          path: api/node_modules
+          key: api-node-modules-node22-${{ hashFiles('api/package-lock.json') }}
+
+      # `npm ci` fails if the lockfile has drifted from package.json, rather than silently
+      # resolving something else — which is exactly what CI should do.
+      - name: Install
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci --prefer-offline --no-audit --fund=false
+
+      # Generates worker-configuration.d.ts, which is gitignored. Needs no account.
+      - name: Generate Worker types
+        run: npx wrangler types
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unused files, exports and dependencies
+        run: npm run knip
+
+      # Runs inside workerd against a real local D1, with migrations applied per file.
+      # Hermetic: every binding is simulated by miniflare and the auth vars are pinned in
+      # vitest.config.ts, so this needs no Cloudflare account and no network.
+      - name: Test
+        run: npm test
+
+      # Catches what typecheck cannot: a module that resolves at type level but fails to
+      # bundle for workerd. Also prints the bundle size and startup profile — compare them
+      # against docs/LIMITS.md rather than just checking the step went green.
+      - name: Bundle and profile startup
+        run: npx wrangler check startup

@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // ⚠️ RENAME ME, and remember this name has to appear in the API's CORS_ORIGIN.
+  "name": "app-ui",
+  "compatibility_date": "2026-08-11",
+
+  // Assets-only: there is no `main`, so no Worker script runs and no Worker code is billed
+  // — requests are served straight from Cloudflare's asset store.
+  //
+  // If the SPA and the API are ever merged into one Worker (which removes the cross-origin
+  // problem entirely — no CORS, no `exposeHeaders`), this gains a `main` pointing at the
+  // Hono app and a `"binding": "ASSETS"` so the Worker can fall through to static files.
+  "assets": {
+    "directory": "./dist",
+
+    // Client-side routing: an unmatched path serves index.html with a 200, so a deep link
+    // or a reload does not 404.
+    //
+    // This is the ONLY place the SPA fallback may be declared for Workers. The equivalent
+    // `/*  /index.html  200` line in a `public/_redirects` file — correct on Netlify and on
+    // Pages — makes wrangler reject the deploy with "Infinite loop detected [code: 100324]",
+    // because Workers already strips `.html`/`/index`, so the rule re-matches its own output.
+    "not_found_handling": "single-page-application"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

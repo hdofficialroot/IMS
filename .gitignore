@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Cloudflare / Wrangler
+.wrangler/
+
+# Environment & secrets — never commit these
+.env
+.env.*
+!.env.example
+.dev.vars
+!.dev.vars.example
+
+# Generated
+worker-configuration.d.ts
+.seed.generated.sql
+
+# TypeScript
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Local databases
+*.sqlite
+*.sqlite3
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.log
